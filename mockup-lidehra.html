@@ -280,6 +280,14 @@ html, body { height: 100%; overflow: hidden; }
   .voice .avatar, .voice.finished .avatar { top: 50%; left: 44px; width: 55px; height: 55px; }
   .voice .echo, .voice.finished .echo { display: none; }
 }
+.record .record-note {
+  margin: 0 0 10px;
+  padding: 8px 9px;
+  border-left: 2px solid #32A399;
+  border-radius: 4px;
+  background: #EEF7F7;
+  color: var(--wine);
+}
 </style>
 </head>
 <body>
@@ -324,6 +332,7 @@ html, body { height: 100%; overflow: hidden; }
 <template id="record-template">
 <section id="session-record" class="record" aria-labelledby="record-heading">
   <h3 id="record-heading">Registro da sessão</h3>
+  <p class="record-note">Este registro é exibido apenas na demonstração. Ele ilustra as informações que o sistema guarda para retomar a conversa na próxima sessão.</p>
   <p class="record-lead">Camila apresenta na quinta <span>9/10</span></p>
   <p class="record-caption">Comprometimento declarado por Marina</p>
   <h4>Experimento da semana</h4>
