@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#FFFFFF">
-<title>MentorIA · Sessão de desenvolvimento</title>
+<title>MentorIA · Sessão navegável</title>
 <style>
 :root {
   color-scheme: light;
@@ -216,14 +216,77 @@ header, .session, .voice, footer { flex: none; }
   @media (prefers-reduced-motion: reduce) {
     .voice .avatar { transform: none; transition: none; filter: drop-shadow(0 8px 9px #09626655); }
   }
+
+html, body { height: 100%; overflow: hidden; }
+.screen { height: 100dvh; min-height: 0; padding-bottom: 10px; }
+.voice, .voice.finished { height: clamp(80px, 21dvh, 178px); padding-bottom: 9px; }
+.voice .avatar { width: clamp(60px, 13dvh, 112px); height: clamp(60px, 13dvh, 112px); }
+.voice .echo { width: min(var(--size), var(--ring-cap) * .81); }
+.voice.finished { align-content: end; justify-items: center; padding-inline: 12px; }
+.voice.finished .avatar { top: 43%; left: 50%; }
+.voice.finished .echo { display: block; }
+.voice.idle.guide .echo { opacity: .66; }
+.conversation { min-height: 0; margin-top: 10px; }
+.transcript { position: relative; overflow-anchor: none; min-height: 0; }
+.conversation { position: relative; }
+.scroll-hint {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  min-width: min(238px, calc(100% - 20px));
+  min-height: 44px;
+  padding: 7px 13px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #9C3500;
+  border-radius: 28px;
+  background: #C74300;
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px #601D0066, 0 0 0 3px #FFFFFF;
+  animation: scroll-hint-pulse 1.55s ease-in-out infinite;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.scroll-hint[hidden] { display: none; }
+.scroll-hint span {
+  color: #FFFFFF;
+  font-size: 18px;
+  line-height: 1;
+}
+@keyframes scroll-hint-pulse {
+  50% {
+    transform: translateX(-50%) scale(1.055);
+    box-shadow: 0 7px 19px #601D0080, 0 0 0 3px #FFFFFF, 0 0 0 8px #C7430040;
+  }
+}
+@media (prefers-reduced-motion: reduce) { .scroll-hint { animation: none; } }
+.turn.reading { box-shadow: inset 3px 0 #32A399; }
+.record { min-height: 100%; }
+@media (min-width: 520px) { .screen { height: calc(100dvh - 40px); } }
+@media (max-height: 600px) {
+  .screen { padding-block: 8px; }
+  .demo-bar + header { padding-block: 4px 5px; }
+  .session { padding-top: 7px; }
+  h1 { font-size: 25px; }
+  .stage { margin-block: 4px 7px; }
+  .progress { margin-bottom: 6px; }
+  .recap { min-height: 0; padding-block: 6px; margin-bottom: 7px; }
+  .voice, .voice.finished { height: 79px; align-content: center; justify-items: center; padding: 0 8px 0 70px; }
+  .voice .avatar, .voice.finished .avatar { top: 50%; left: 44px; width: 55px; height: 55px; }
+  .voice .echo, .voice.finished .echo { display: none; }
+}
 </style>
 </head>
 <body>
 <main class="screen">
   <div class="demo-bar"><span>Sessão simulada</span>
     <div class="playback" role="group" aria-label="Controles da sessão">
-      <button class="icon-button" type="button" id="pause" aria-label="Pausar" title="Pausar"><span class="playback-icon" aria-hidden="true"></span></button>
-      <button class="icon-button" type="button" id="restart" aria-label="Reiniciar" title="Reiniciar"><span class="restart-icon" aria-hidden="true">↻</span></button>
+      <button class="icon-button" type="button" id="restart" aria-label="Voltar ao início da conversa" title="Voltar ao início"><span class="restart-icon" aria-hidden="true">↻</span></button>
     </div></div>
   <header>
     <div class="brand"><span class="wordmark">MentorIA</span><small>por Lidehra</small></div>
@@ -247,15 +310,15 @@ header, .session, .voice, footer { flex: none; }
     <div class="avatar" aria-hidden="true"></div>
     <div class="voice-status" role="status">
       <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <span id="voice-status">Lidehra falando</span>
+      <span id="voice-status">Trecho da Lidehra</span>
     </div>
   </section>
   
   <section class="conversation" aria-label="Conversa da sessão">
-    <div class="conversation-head">
-      <button type="button" class="jump" id="jump" hidden>Ir para o mais recente ↓</button>
-    </div>
-    <div id="transcript" class="transcript" tabindex="0" aria-label="Transcrição da conversa"></div>
+    <div id="transcript" class="transcript" tabindex="0" aria-label="Transcrição da conversa. Role para acompanhar a sessão."></div>
+    <button class="scroll-hint" id="scroll-hint" type="button" aria-controls="transcript">
+      Role para ver a sessão na prática <span aria-hidden="true">↓</span>
+    </button>
   </section>
 </main>
 <template id="record-template">
@@ -283,233 +346,117 @@ header, .session, .voice, footer { flex: none; }
 </template>
 <script id="session-data" type="application/json">{"turns": [{"speaker": "LIDEHRA", "text": "Oi, Marina! Que bom ter você aqui. Como você chega para a nossa conversa de hoje?"}, {"speaker": "MARINA LIMA", "text": "Cansada. Foi uma semana bem intensa. Parece que trabalhei muito e, mesmo assim, ficou um monte de coisa para trás."}, {"speaker": "LIDEHRA", "text": "Aquela sensação de terminar o dia devendo alguma coisa?"}, {"speaker": "MARINA LIMA", "text": "Exatamente! E olha que eu trabalho bastante."}, {"speaker": "LIDEHRA", "text": "Imagino. Me conta, teve algum momento bom nessa semana? Algo que te deixou satisfeita?"}, {"speaker": "MARINA LIMA", "text": "Teve. Consegui resolver um problema de um cliente que estava se arrastando há dias. Foi muito bom."}, {"speaker": "LIDEHRA", "text": "O que tornou esse momento tão bom para você?"}, {"speaker": "MARINA LIMA", "text": "Acho que a sensação de resolver. Entender o problema, encontrar uma solução e ver aquilo funcionando. Eu gosto muito disso."}, {"speaker": "LIDEHRA", "text": "E você conseguiu comemorar essa conquista ou já partiu para o próximo problema?"}, {"speaker": "MARINA LIMA", "text": "Já parti para o próximo. Me conheço. (risos)"}, {"speaker": "LIDEHRA", "text": "(risos) E, no meio de tudo isso, como está sendo liderar seu time?"}, {"speaker": "MARINA LIMA", "text": "Essa é a parte complicada. Tenho sentido que não estou conseguindo dar atenção suficiente às pessoas."}, {"speaker": "LIDEHRA", "text": "O que você gostaria de estar fazendo por elas que não está conseguindo fazer?"}, {"speaker": "MARINA LIMA", "text": "Conversar mais, desenvolver as pessoas, pensar na carreira delas. Dar feedbacks melhores. Minhas reuniões individuais acabam virando reuniões sobre entregas."}, {"speaker": "LIDEHRA", "text": "E o que está ocupando esse espaço na sua agenda?"}, {"speaker": "MARINA LIMA", "text": "A operação. Eu acabo colocando a mão em muita coisa."}, {"speaker": "LIDEHRA", "text": "Como naquele problema do cliente que você comentou?"}, {"speaker": "MARINA LIMA", "text": "Sim. É um bom exemplo."}, {"speaker": "LIDEHRA", "text": "Tinha alguém no seu time que poderia ter resolvido aquele problema?"}, {"speaker": "MARINA LIMA", "text": "Tinha. O Rafael, provavelmente."}, {"speaker": "LIDEHRA", "text": "O que fez você assumir a resolução?"}, {"speaker": "MARINA LIMA", "text": "Eu já conhecia o contexto. Sabia mais ou menos o que precisava ser feito. Era mais rápido eu mesma fazer."}, {"speaker": "LIDEHRA", "text": "Você tinha alguma preocupação com a capacidade do Rafael de resolver?"}, {"speaker": "MARINA LIMA", "text": "Não. Ele é muito bom. Talvez demorasse um pouco mais, mas resolveria."}, {"speaker": "LIDEHRA", "text": "Então não parece ser uma questão de confiança nele."}, {"speaker": "MARINA LIMA", "text": "Não mesmo. Tenho um time muito competente."}, {"speaker": "LIDEHRA", "text": "Posso compartilhar uma percepção que estou construindo a partir do que você me contou?"}, {"speaker": "MARINA LIMA", "text": "Claro."}, {"speaker": "LIDEHRA", "text": "Você começou nossa conversa dizendo que está cansada e que sente falta de tempo para liderar. Mas, quando te perguntei sobre o melhor momento da semana, você me contou justamente sobre uma atividade que poderia ter delegado.\n\nO que você percebe nessa contradição?"}, {"speaker": "MARINA LIMA", "text": "Nossa. É verdade.\n\nAcho que eu gosto mais de executar do que gostaria de admitir."}, {"speaker": "LIDEHRA", "text": "E o que você encontra na execução que não encontra na liderança?"}, {"speaker": "MARINA LIMA", "text": "Segurança, talvez. Quando estou executando, sei se estou fazendo um bom trabalho. Consigo medir, consigo ver o resultado.\n\nLiderando, nem sempre."}, {"speaker": "LIDEHRA", "text": "Me ajuda a entender melhor essa diferença."}, {"speaker": "MARINA LIMA", "text": "Quando resolvo um problema, ele está resolvido. Acabou. Quando converso com alguém sobre desenvolvimento, não sei se aquela conversa realmente fez diferença. Posso levar meses para descobrir."}, {"speaker": "LIDEHRA", "text": "E como você se sente diante dessa incerteza?"}, {"speaker": "MARINA LIMA", "text": "Um pouco inútil, às vezes. Parece que estou produzindo menos."}, {"speaker": "LIDEHRA", "text": "Deve ser desconfortável, especialmente para alguém que construiu uma carreira sendo reconhecida pela capacidade de entregar."}, {"speaker": "MARINA LIMA", "text": "Muito. Sempre fui aquela pessoa que resolvia tudo. Inclusive, acho que foi por isso que fui promovida."}, {"speaker": "LIDEHRA", "text": "E você sente que precisa continuar sendo essa pessoa para justificar a promoção?"}, {"speaker": "MARINA LIMA", "text": "Nunca tinha pensado dessa forma. Mas acho que sim.\n\nTenho medo de que as pessoas olhem para mim e pensem: afinal, o que a Marina está fazendo?"}, {"speaker": "LIDEHRA", "text": "Alguém já te deu esse tipo de feedback?"}, {"speaker": "MARINA LIMA", "text": "Não. Pelo contrário. Meu gestor já me pediu algumas vezes para sair um pouco da operação."}, {"speaker": "LIDEHRA", "text": "Interessante. Existe uma expectativa externa de que você execute menos, mas uma cobrança interna para que continue executando."}, {"speaker": "MARINA LIMA", "text": "É exatamente isso. Sou eu mesma que me coloco nessa situação."}, {"speaker": "LIDEHRA", "text": "Existe um conceito muito interessante na literatura de liderança. Marshall Goldsmith fala sobre como os comportamentos que nos trouxeram sucesso em uma etapa da carreira podem limitar nosso crescimento na etapa seguinte.\n\nNão porque sejam comportamentos ruins. Mas porque o desafio mudou.\n\nVocê consegue se enxergar nisso?"}, {"speaker": "MARINA LIMA", "text": "Completamente. Mas é difícil abrir mão de algo que faço tão bem."}, {"speaker": "LIDEHRA", "text": "E talvez você não precise abrir mão dessa competência. Talvez precise encontrar uma nova forma de utilizá-la."}, {"speaker": "MARINA LIMA", "text": "Como assim?"}, {"speaker": "LIDEHRA", "text": "Vamos voltar ao Rafael. Imagine que, em vez de resolver aquele problema, você tivesse ajudado o Rafael a desenvolver a capacidade de resolvê-lo.\n\nO que poderia acontecer na próxima vez que um problema semelhante aparecesse?"}, {"speaker": "MARINA LIMA", "text": "Ele provavelmente resolveria sozinho."}, {"speaker": "LIDEHRA", "text": "E na terceira vez?"}, {"speaker": "MARINA LIMA", "text": "Talvez ele já estivesse ensinando outra pessoa."}, {"speaker": "LIDEHRA", "text": "E qual teria sido a sua contribuição para tudo isso?"}, {"speaker": "MARINA LIMA", "text": "Ter desenvolvido essa capacidade nele."}, {"speaker": "LIDEHRA", "text": "Isso seria produzir menos?"}, {"speaker": "MARINA LIMA", "text": "Não. Pensando assim, seria produzir mais. Só que de uma forma indireta."}, {"speaker": "LIDEHRA", "text": "Como é perceber isso?"}, {"speaker": "MARINA LIMA", "text": "Faz muito sentido racionalmente. Mas acho que, na prática, vou continuar sentindo vontade de fazer."}, {"speaker": "LIDEHRA", "text": "Provavelmente. Estamos falando de um comportamento que te recompensou durante anos. Não seria razoável esperar que ele desaparecesse depois de uma conversa."}, {"speaker": "MARINA LIMA", "text": "Ainda bem. Porque eu já estava pensando que ia sair daqui com uma missão impossível. (risos)"}, {"speaker": "LIDEHRA", "text": "(risos) Não vamos fazer isso. Quero te propor um pequeno experimento, mas gostaria que você me ajudasse a construí-lo.\n\nPode ser?"}, {"speaker": "MARINA LIMA", "text": "Vamos lá."}, {"speaker": "LIDEHRA", "text": "Pensando na próxima semana, existe alguma atividade que você normalmente assumiria, mas que poderia representar uma oportunidade de desenvolvimento para alguém do time?"}, {"speaker": "MARINA LIMA", "text": "Tem uma apresentação de resultados na quinta-feira. Normalmente eu mesma preparo tudo."}, {"speaker": "LIDEHRA", "text": "Quem poderia assumir essa responsabilidade?"}, {"speaker": "MARINA LIMA", "text": "A Camila. Ela conhece os indicadores e escreve muito bem. Só não tem tanta experiência apresentando para a diretoria."}, {"speaker": "LIDEHRA", "text": "E isso seria importante para o desenvolvimento dela?"}, {"speaker": "MARINA LIMA", "text": "Muito. Inclusive, ela já me falou que gostaria de ter mais visibilidade."}, {"speaker": "LIDEHRA", "text": "O que você precisaria fazer para criar essa oportunidade?"}, {"speaker": "MARINA LIMA", "text": "Conversar com ela, explicar o contexto, mostrar o que a diretoria espera e deixar que ela monte a apresentação."}, {"speaker": "LIDEHRA", "text": "E o que você precisaria evitar fazer?"}, {"speaker": "MARINA LIMA", "text": "Abrir a apresentação depois e refazer todos os slides. (risos)"}, {"speaker": "LIDEHRA", "text": "(risos) Você parece conhecer bem esse impulso."}, {"speaker": "MARINA LIMA", "text": "Demais. Às vezes nem está errado. Só não está do jeito que eu faria."}, {"speaker": "LIDEHRA", "text": "Essa distinção é muito importante. Como você poderia diferenciar algo que realmente precisa ser corrigido de algo que é apenas diferente da sua preferência?"}, {"speaker": "MARINA LIMA", "text": "Acho que posso olhar para o objetivo. Se a mensagem está clara, os dados estão corretos e a apresentação atende ao que a diretoria precisa, não importa tanto como ela fez."}, {"speaker": "LIDEHRA", "text": "Ótimo critério. E como você pretende acompanhar a Camila sem transformar essa delegação em microgestão?"}, {"speaker": "MARINA LIMA", "text": "Posso combinar uma conversa na segunda-feira para alinhar as expectativas e outra na quarta para revisar o material."}, {"speaker": "LIDEHRA", "text": "Você acha que ela também deveria participar da definição desses momentos de acompanhamento?"}, {"speaker": "MARINA LIMA", "text": "Sim. Posso perguntar de que tipo de suporte ela precisa, em vez de simplesmente definir tudo."}, {"speaker": "LIDEHRA", "text": "Boa. Assim você oferece autonomia sem deixar de estar presente como líder.\n\nAgora quero explorar uma situação. É terça-feira, você está trabalhando e sente aquela vontade de abrir a apresentação para ver como está ficando. O que você faz?"}, {"speaker": "MARINA LIMA", "text": "Conhecendo a mim mesma? Abro. (risos)"}, {"speaker": "LIDEHRA", "text": "(risos) E o que poderia te ajudar a escolher uma resposta diferente?"}, {"speaker": "MARINA LIMA", "text": "Talvez me perguntar por que estou fazendo aquilo. Se existe um problema real ou se estou apenas querendo sentir que tenho controle."}, {"speaker": "LIDEHRA", "text": "Gostei dessa pergunta. Podemos torná-la ainda mais específica?"}, {"speaker": "MARINA LIMA", "text": "Algo como: a Camila precisa da minha intervenção ou sou eu que preciso me sentir produtiva?"}, {"speaker": "LIDEHRA", "text": "Essa pergunta é sua, Marina. E acho que vale a pena guardá-la."}, {"speaker": "MARINA LIMA", "text": "Vou colocar num post-it na minha mesa."}, {"speaker": "LIDEHRA", "text": "Perfeito. Agora, como saberemos, na próxima sessão, se esse experimento foi bem-sucedido?"}, {"speaker": "MARINA LIMA", "text": "Se a Camila conseguir preparar e apresentar os resultados sem que eu assuma o trabalho dela."}, {"speaker": "LIDEHRA", "text": "E se a apresentação não ficar tão boa quanto ficaria se você mesma fizesse?"}, {"speaker": "MARINA LIMA", "text": "Aí complica."}, {"speaker": "LIDEHRA", "text": "O que seria mais valioso para você: uma apresentação excelente feita por você ou uma boa apresentação feita pela Camila, que a prepare para fazer apresentações excelentes no futuro?"}, {"speaker": "MARINA LIMA", "text": "A segunda opção. Sem dúvida."}, {"speaker": "LIDEHRA", "text": "Então talvez o sucesso desse experimento não esteja exclusivamente na qualidade da apresentação."}, {"speaker": "MARINA LIMA", "text": "Está também no quanto ela se desenvolveu."}, {"speaker": "LIDEHRA", "text": "E no quanto você conseguiu criar condições para esse desenvolvimento."}, {"speaker": "MARINA LIMA", "text": "Gostei disso. Muda um pouco a forma como eu avalio meu próprio trabalho."}, {"speaker": "LIDEHRA", "text": "É justamente essa mudança que gostaria que você explorasse durante a semana.\n\nNão apenas delegar uma tarefa, mas experimentar uma forma diferente de perceber o valor da sua atuação como líder."}, {"speaker": "MARINA LIMA", "text": "Faz sentido."}, {"speaker": "LIDEHRA", "text": "Antes de encerrarmos, quero te pedir três pequenas observações durante esse experimento.\n\nQuando você sentir vontade de assumir a atividade, registre o que despertou essa vontade, o que você fez e o que aconteceu depois.\n\nNão precisa escrever muito. Algumas palavras são suficientes."}, {"speaker": "MARINA LIMA", "text": "Consigo fazer isso."}, {"speaker": "LIDEHRA", "text": "De zero a dez, o quanto você se sente comprometida com esse experimento?"}, {"speaker": "MARINA LIMA", "text": "Oito."}, {"speaker": "LIDEHRA", "text": "O que falta para chegar a dez?"}, {"speaker": "MARINA LIMA", "text": "A apresentação é importante. Se alguma coisa der errado, a responsabilidade continua sendo minha."}, {"speaker": "LIDEHRA", "text": "E continua mesmo. Delegar não significa transferir a responsabilidade da liderança.\n\nO que te daria segurança suficiente para experimentar sem comprometer a entrega?"}, {"speaker": "MARINA LIMA", "text": "Na segunda-feira, posso alinhar bem os critérios de sucesso com a Camila. Assim, na quarta, ainda teremos tempo para ajustar alguma coisa, se for realmente necessário."}, {"speaker": "LIDEHRA", "text": "Você se sente mais confortável com esse plano?"}, {"speaker": "MARINA LIMA", "text": "Sim. Agora diria nove."}, {"speaker": "LIDEHRA", "text": "Ótimo. Não precisamos eliminar todo o desconforto. Precisamos encontrar um desafio que seja possível e que te permita aprender.\n\nPara encerrarmos, qual foi a descoberta mais importante dessa conversa para você?"}, {"speaker": "MARINA LIMA", "text": "Que talvez eu esteja executando tanto não porque meu time precisa, mas porque eu preciso. Porque é onde me sinto competente.\n\nE que, se continuar assim, posso acabar limitando o crescimento das pessoas que quero desenvolver."}, {"speaker": "LIDEHRA", "text": "É uma percepção importante. E quero reconhecer algo: sua excelência como executora não é um defeito que precisamos corrigir. É uma competência que estamos buscando transformar em capacidade de desenvolver outras pessoas."}, {"speaker": "MARINA LIMA", "text": "Gostei muito dessa forma de pensar. Saio daqui mais leve."}, {"speaker": "LIDEHRA", "text": "Fico feliz, Marina. Na próxima semana, vamos conversar sobre a experiência da Camila, mas principalmente sobre a sua. O que você sentiu, o que conseguiu fazer diferente e o que aprendeu sobre si mesma.\n\nNão espero perfeição. Espero que você tenha algo novo para descobrir."}, {"speaker": "MARINA LIMA", "text": "Combinado. Obrigada pela conversa."}, {"speaker": "LIDEHRA", "text": "Eu que agradeço pela abertura. Boa semana, Marina. Até a próxima!"}], "stages": [[0, "Abertura e contexto"], [18, "Caso real"], [44, "Alavanca"], [88, "Plano e compromisso"]], "milestones": [[0, "Abrindo a conversa"], [14, "Pouco tempo para desenvolver o time"], [26, "Rafael poderia ter resolvido"], [32, "Executar dá sensação de segurança"], [56, "Desenvolver pessoas também é entregar"], [66, "Camila pode assumir a apresentação"], [88, "Post-it para lembrar antes de intervir"], [110, "Camila apresenta na quinta · 9/10"]]}</script>
 <script>
-const LOOP_MS = 180_000;
-const CONVERSATION_MS = 164_000;
-const TURN_GAP_MS = 145;
-const OPENING_MS = 700;
 const get = id => document.getElementById(id);
 const { turns, stages, milestones } = JSON.parse(get('session-data').textContent);
-const screen = document.querySelector('.screen');
-const voice = document.querySelector('.voice');
-const segments = Array.from(document.querySelectorAll('.progress i'));
 const transcript = get('transcript');
-const jump = get('jump');
-const pauseButton = get('pause');
-const topicTitle = get('session-title');
-const recapText = get('recap-text');
-const recap = recapText.closest('.recap');
+const scrollHint = get('scroll-hint');
+const recap = get('recap-text').closest('.recap');
+const segments = [...document.querySelectorAll('.progress i')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let recapHighlight;
+const voice = document.querySelector('.voice');
+const title = get('session-title');
 
-const words = turns.map(turn => turn.text.match(/\S+\s*/gu));
-const delegationTurn = turns.findIndex(turn => turn.text.includes('uma atividade que poderia ter delegado'));
-const delegationWord = words[delegationTurn].findIndex(word => word.trim() === 'delegado.') + 1;
-const wordCount = words.reduce((sum, tokens) => sum + tokens.length, 0);
-const wordDuration = (CONVERSATION_MS - OPENING_MS - (turns.length - 1) * TURN_GAP_MS) / wordCount;
-let nextStart = OPENING_MS;
-const schedule = turns.map((turn, index) => {
-  const start = nextStart;
-  const end = start + words[index].length * wordDuration;
-  nextStart = end + TURN_GAP_MS;
-  return { ...turn, words: words[index], start, end };
+let duration = 0;
+const offsets = turns.map(turn => {
+  const start = duration;
+  // Use the same pacing weights as the animated version.
+  duration += turn.text.trim().split(/\s+/u).length + 1.66;
+  return start;
 });
-
-let origin = performance.now();
-let pausedAt = null;
-let frameId = 0;
-let activeIndex = 0;
-let activeCard = null;
-let visibleWords = 0;
-let activeStage = -1;
-let activeMilestone = -1;
-let lastSecond = -1;
-let followTranscript = true;
-let record = null;
-
-function alignToLatest() {
-  if (record) {
-    transcript.scrollTop += record.getBoundingClientRect().top - transcript.getBoundingClientRect().top;
-  } else {
-    transcript.scrollTop = transcript.scrollHeight;
-  }
-}
-
-function createTurn(turn) {
+const revealIndex = turns.findIndex(turn => turn.text.includes('uma atividade que poderia ter delegado'));
+const cards = turns.map(turn => {
   const article = document.createElement('article');
   article.className = 'turn';
   const speaker = document.createElement('span');
   speaker.className = 'speaker';
   speaker.textContent = turn.speaker === 'LIDEHRA' ? 'Lidehra' : 'Marina Lima';
   const speech = document.createElement('p');
+  speech.textContent = turn.text;
   article.append(speaker, speech);
-  transcript.append(article);
-  return { article, speech };
+  return article;
+});
+transcript.append(...cards, get('record-template').content.cloneNode(true));
+const record = get('session-record');
+
+let positions = [];
+let activeIndex = -1;
+let activeStage = -1;
+let activeMilestone = -1;
+let frame = 0;
+let highlight;
+
+function measure() {
+  positions = [...cards, record].map(card => card.offsetTop);
+  scheduleUpdate();
 }
 
-function updateProgress() {
-  const stage = stages.findLastIndex(([index]) => index <= activeIndex);
-  if (stage !== activeStage) {
-    activeStage = stage;
-    get('stage-step').textContent = `Etapa ${stage + 1} de ${stages.length}`;
-    get('stage-title').textContent = stages[stage][1];
-    segments.forEach((segment, index) => {
-      segment.classList.toggle('done', index < stage);
-      segment.classList.toggle('active', index === stage);
+function update() {
+  frame = 0;
+  scrollHint.hidden = transcript.scrollTop >= 18;
+  const readingLine = transcript.scrollTop + 8;
+  const index = Math.max(0, positions.findLastIndex(position => position <= readingLine));
+  const finished = index === cards.length;
+  const stageIndex = stages.findLastIndex(([turn]) => turn <= index);
+  const milestone = milestones.findLastIndex(([turn]) => turn <= index);
+
+  if (index !== activeIndex) {
+    cards[activeIndex]?.classList.remove('reading');
+    cards[index]?.classList.add('reading');
+    activeIndex = index;
+    title.textContent = index >= revealIndex ? 'Delegação na prática' : 'Um desafio de liderança';
+    voice.classList.toggle('finished', finished);
+    voice.classList.toggle('guide', !finished && turns[index].speaker === 'LIDEHRA');
+    get('voice-status').textContent = finished ? 'Sessão concluída'
+      : turns[index].speaker === 'LIDEHRA' ? 'Trecho da Lidehra' : 'Trecho da Marina';
+  }
+
+  const remaining = finished ? 0 : Math.ceil(900 - (offsets[index] / duration) * 900);
+  get('timer').textContent = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+
+  if (stageIndex !== activeStage) {
+    activeStage = stageIndex;
+    get('stage-step').textContent = `Etapa ${stageIndex + 1} de ${stages.length}`;
+    get('stage-title').textContent = stages[stageIndex][1];
+    segments.forEach((segment, position) => {
+      segment.classList.toggle('done', position < stageIndex);
+      segment.classList.toggle('active', position === stageIndex);
     });
   }
-  const milestone = milestones.findLastIndex(([index]) => index <= activeIndex);
+
   if (milestone !== activeMilestone) {
-    const hasPreviousMilestone = activeMilestone !== -1;
+    const changed = activeMilestone !== -1;
     activeMilestone = milestone;
-    recapText.textContent = milestones[milestone][1];
-    if (hasPreviousMilestone && !reducedMotion.matches) {
-      recapHighlight?.cancel();
-      recapHighlight = recap.animate([
+    get('recap-text').textContent = milestones[milestone][1];
+    if (changed && !reducedMotion.matches) {
+      highlight?.cancel();
+      highlight = recap.animate([
         { backgroundColor: '#D4EDEE' },
         { backgroundColor: '#B3E0DD', offset: .3 },
         { backgroundColor: '#D4EDEE' },
-      ], { duration: 800, easing: 'ease-out' });
+      ], { duration: 750, easing: 'ease-out' });
     }
   }
 }
 
-function resetTranscript() {
-  recapHighlight?.cancel();
-  transcript.replaceChildren();
-  activeIndex = 0;
-  activeCard = null;
-  visibleWords = 0;
-  activeStage = -1;
-  activeMilestone = -1;
-  followTranscript = true;
-  jump.hidden = true;
-  record = null;
+function scheduleUpdate() {
+  if (!frame) frame = requestAnimationFrame(update);
 }
 
-function updateVoice(turn, finished, elapsed) {
-  voice.classList.toggle('idle', turn?.speaker !== 'LIDEHRA');
-  voice.classList.toggle('finished', finished);
-  let energy = 0;
-  if (pausedAt === null && turn?.speaker === 'LIDEHRA') {
-    const beat = (elapsed - turn.start) / (wordDuration * 3);
-    const emphasis = [.60, 1, .76, .95][Math.floor(beat) % 4];
-    energy = Math.sin((beat % 1) * Math.PI) ** 1.2 * emphasis;
-  }
-  voice.style.setProperty('--speech-energy', energy.toFixed(3));
-  const label = pausedAt !== null ? 'Demonstração pausada'
-    : finished ? 'Sessão concluída'
-    : turn?.speaker === 'LIDEHRA' ? 'Lidehra falando'
-    : turn ? 'Marina falando' : 'Em escuta';
-  if (get('voice-status').textContent !== label) get('voice-status').textContent = label;
-}
-
-function updateTimer(elapsed) {
-  const second = Math.max(0, Math.ceil((CONVERSATION_MS - elapsed) / CONVERSATION_MS * 900));
-  if (second === lastSecond) return;
-  lastSecond = second;
-  get('timer').textContent = `${String(Math.floor(second / 60)).padStart(2, '0')}:${String(second % 60).padStart(2, '0')}`;
-}
-
-function render(now) {
-  const clock = pausedAt ?? now;
-  const elapsed = Math.max(0, clock - origin);
-  if (elapsed >= LOOP_MS) {
-    origin += Math.floor(elapsed / LOOP_MS) * LOOP_MS;
-    resetTranscript();
-    render(now);
-    return;
-  }
-
-  let transcriptChanged = false;
-  while (activeIndex < schedule.length && elapsed >= schedule[activeIndex].end) {
-    const turn = schedule[activeIndex];
-    const card = activeCard ?? createTurn(turn);
-    card.speech.textContent = turn.text;
-    card.article.classList.remove('current');
-    activeIndex += 1;
-    activeCard = null;
-    visibleWords = 0;
-    transcriptChanged = true;
-  }
-
-  const next = schedule[activeIndex];
-  const speaking = next && elapsed >= next.start ? next : null;
-  if (speaking) {
-    activeCard ??= createTurn(speaking);
-    activeCard.article.classList.toggle('current', speaking.speaker === 'LIDEHRA');
-    const count = Math.min(speaking.words.length, Math.floor((elapsed - speaking.start) / wordDuration) + 1);
-    if (count !== visibleWords) {
-      activeCard.speech.textContent = speaking.words.slice(0, count).join('').trimEnd();
-      visibleWords = count;
-      transcriptChanged = true;
-    }
-  }
-
-  if (!record && elapsed >= CONVERSATION_MS) {
-    transcript.append(get('record-template').content.cloneNode(true));
-    record = get('session-record');
-    transcriptChanged = true;
-  }
-  const topicRevealed = activeIndex > delegationTurn ||
-    (activeIndex === delegationTurn && visibleWords >= delegationWord);
-  const title = topicRevealed ? 'Delegação na prática' : 'Um desafio de liderança';
-  if (topicTitle.textContent !== title) topicTitle.textContent = title;
-  updateProgress();
-  updateTimer(elapsed);
-  updateVoice(speaking, Boolean(record), elapsed);
-  if (transcriptChanged && followTranscript) alignToLatest();
-}
-
-function tick(now) {
-  frameId = 0;
-  render(now);
-  if (pausedAt === null) frameId = requestAnimationFrame(tick);
-}
-
-function setPaused(paused) {
-  if (paused === (pausedAt !== null)) return;
-  const now = performance.now();
-  if (paused) {
-    pausedAt = now;
-    cancelAnimationFrame(frameId);
-    frameId = 0;
-    render(now);
-  } else {
-    origin += now - pausedAt;
-    pausedAt = null;
-    frameId = requestAnimationFrame(tick);
-  }
-  screen.classList.toggle('paused', paused);
-  pauseButton.dataset.paused = String(paused);
-  pauseButton.setAttribute('aria-label', paused ? 'Retomar' : 'Pausar');
-  pauseButton.title = pauseButton.getAttribute('aria-label');
-}
-
-get('pause').addEventListener('click', () => setPaused(pausedAt === null));
+transcript.addEventListener('scroll', scheduleUpdate, { passive: true });
+scrollHint.addEventListener('click', () => {
+  transcript.focus({ preventScroll: true });
+  transcript.scrollBy({
+    top: Math.max(100, transcript.clientHeight * .7),
+    behavior: reducedMotion.matches ? 'instant' : 'smooth',
+  });
+});
 get('restart').addEventListener('click', () => {
-  setPaused(false);
-  origin = performance.now();
-  resetTranscript();
-  render(origin);
+  transcript.scrollTop = 0;
+  transcript.focus({ preventScroll: true });
+  scheduleUpdate();
 });
-
-transcript.addEventListener('scroll', () => {
-  if (record) {
-    const distance = record.getBoundingClientRect().top - transcript.getBoundingClientRect().top;
-    jump.hidden = distance < 8;
-  } else {
-    followTranscript = transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop < 18;
-    jump.hidden = followTranscript;
-  }
-});
-jump.addEventListener('click', () => {
-  followTranscript = true;
-  alignToLatest();
-  jump.hidden = true;
-});
-
-frameId = requestAnimationFrame(tick);
-
+new ResizeObserver(measure).observe(transcript);
+measure();
 </script>
 </body>
 </html>
