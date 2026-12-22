@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["4YAMQ9A5LN.com.fagionato.diario"],
+        "components": [
+          { "/": "/diario/entrar/*" },
+          { "/": "/diario/entrar" }
+        ]
+      }
+    ]
+  }
+}

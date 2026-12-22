@@ -1,0 +1,4 @@
+# O Jekyll ignora pastas que começam com ponto. A Apple lê
+# .well-known/apple-app-site-association para abrir o app pelos links.
+include:
+  - .well-known
